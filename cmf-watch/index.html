@@ -1,0 +1,1488 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CMF Watch Pro 2 · Merged Work — Kartikey Gupta</title>
+    <meta name="description"
+        content="Ten merged pull requests for the CMF Watch Pro 2 across fmctools/apps, cmf-watch-sdk and fmc: Metrolist, HA Remote, Mood, 2048, Focus, bitmap assets and image streaming.">
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&display=swap"
+        rel="stylesheet">
+    <link href="https://fonts.cdnfonts.com/css/gravity-points" rel="stylesheet">
+    <link href="https://fonts.cdnfonts.com/css/nasalization-2" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg: #0a0a0a;
+            --bg2: #111111;
+            --bg3: #1a1a1a;
+            --fg: #f0ede8;
+            --fg2: #a09d98;
+            --fg3: #4a4845;
+            --line: rgba(240, 237, 232, 0.08);
+        }
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--fg);
+            font-family: 'DM Mono', monospace;
+            overflow-x: hidden;
+            cursor: none;
+        }
+
+        /* CURSOR */
+        #cursor {
+            position: fixed;
+            width: 8px;
+            height: 8px;
+            background: var(--fg);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 9999;
+            transform: translate(-50%, -50%);
+            mix-blend-mode: exclusion;
+            transition: width .3s, height .3s;
+        }
+
+        #cursor-ring {
+            position: fixed;
+            width: 36px;
+            height: 36px;
+            border: 1px solid rgba(240, 237, 232, .4);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 9998;
+            transform: translate(-50%, -50%);
+            transition: width .3s, height .3s, border-color .3s;
+        }
+
+        body:has(a:hover) #cursor,
+        body:has(button:hover) #cursor {
+            width: 16px;
+            height: 16px;
+        }
+
+        body:has(a:hover) #cursor-ring,
+        body:has(button:hover) #cursor-ring {
+            width: 60px;
+            height: 60px;
+            border-color: rgba(240, 237, 232, .15);
+        }
+
+        @media(max-width:768px) {
+
+            #cursor,
+            #cursor-ring {
+                display: none;
+            }
+
+            body {
+                cursor: auto;
+            }
+        }
+
+        /* NAV */
+        nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            padding: 28px 60px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid transparent;
+            transition: border-color .4s, backdrop-filter .4s, background .4s;
+        }
+
+        nav.scrolled {
+            border-color: var(--line);
+            backdrop-filter: blur(20px);
+            background: rgba(10, 10, 10, .6);
+        }
+
+        .nav-logo {
+            font-size: 13px;
+            letter-spacing: .1em;
+            color: var(--fg);
+            text-decoration: none;
+            opacity: .6;
+            transition: opacity .3s;
+        }
+
+        .nav-logo:hover {
+            opacity: 1;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 40px;
+            list-style: none;
+        }
+
+        .nav-links a {
+            font-size: 11px;
+            letter-spacing: .12em;
+            text-transform: uppercase;
+            color: var(--fg2);
+            text-decoration: none;
+            position: relative;
+            transition: color .3s;
+        }
+
+        .nav-links a::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: var(--fg);
+            transform: scaleX(0);
+            transform-origin: right;
+            transition: transform .4s cubic-bezier(.77, 0, .175, 1);
+        }
+
+        .nav-links a:hover {
+            color: var(--fg);
+        }
+
+        .nav-links a:hover::after {
+            transform: scaleX(1);
+            transform-origin: left;
+        }
+
+        /* HERO */
+        #hero {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            padding: 160px 60px 80px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .grid-overlay {
+            position: absolute;
+            inset: 0;
+            background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
+            background-size: 80px 80px;
+            mask-image: radial-gradient(ellipse at center, rgba(0, 0, 0, .22) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .hero-rings {
+            position: absolute;
+            top: 50%;
+            right: 8%;
+            width: min(52vmin, 560px);
+            aspect-ratio: 1;
+            transform: translateY(-50%);
+            pointer-events: none;
+        }
+
+        .hero-rings span {
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            border: 1px solid rgba(240, 237, 232, .09);
+        }
+
+        .hero-rings span:nth-child(2) {
+            inset: 12%;
+            border-color: rgba(240, 237, 232, .06);
+        }
+
+        .hero-rings span:nth-child(3) {
+            inset: 24%;
+            border-color: rgba(240, 237, 232, .04);
+        }
+
+        .hero-rings .sweep {
+            inset: 0;
+            border: none;
+            background: conic-gradient(from 0deg, rgba(240, 237, 232, .10), transparent 22%);
+            mask-image: radial-gradient(circle, transparent 63%, #000 64%, #000 65%, transparent 66%);
+            animation: sweep 12s linear infinite;
+        }
+
+        @keyframes sweep {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .hero-eyebrow {
+            position: relative;
+            z-index: 1;
+            font-size: 11px;
+            letter-spacing: .2em;
+            text-transform: uppercase;
+            color: var(--fg3);
+            margin-bottom: 24px;
+            overflow: hidden;
+        }
+
+        .hero-eyebrow span {
+            display: inline-block;
+            animation: slideUp .8s cubic-bezier(.16, 1, .3, 1) .2s both;
+        }
+
+        .hero-name {
+            position: relative;
+            z-index: 1;
+            font-family: 'Nasalization', sans-serif;
+            font-size: clamp(44px, 8vw, 118px);
+            font-weight: 400;
+            line-height: .94;
+            letter-spacing: -.01em;
+            margin-bottom: 40px;
+        }
+
+        .hero-name .line {
+            overflow: hidden;
+        }
+
+        .hero-name .word {
+            display: inline-block;
+            animation: slideUp 1s cubic-bezier(.16, 1, .3, 1) both;
+        }
+
+        .hero-name .line:nth-child(1) .word {
+            animation-delay: .3s;
+        }
+
+        .hero-name .line:nth-child(2) .word {
+            animation-delay: .45s;
+        }
+
+        .hero-sub {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            gap: 40px;
+        }
+
+        .hero-desc {
+            font-size: 13px;
+            line-height: 1.9;
+            color: var(--fg2);
+            max-width: 470px;
+            overflow: hidden;
+        }
+
+        .hero-desc span {
+            display: block;
+            animation: slideUp .8s cubic-bezier(.16, 1, .3, 1) .6s both;
+        }
+
+        .hero-meta {
+            display: flex;
+            gap: 48px;
+            animation: fadeIn 1s ease 1s both;
+        }
+
+        .hero-meta div {
+            font-size: 10px;
+            letter-spacing: .16em;
+            text-transform: uppercase;
+            color: var(--fg3);
+        }
+
+        .hero-meta strong {
+            display: block;
+            font-family: 'Gravity Points', 'DM Mono', sans-serif;
+            font-size: 30px;
+            font-weight: 400;
+            letter-spacing: 0;
+            color: var(--fg);
+            margin-bottom: 6px;
+        }
+
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 10px;
+            letter-spacing: .2em;
+            text-transform: uppercase;
+            color: var(--fg3);
+            text-decoration: none;
+            margin-bottom: 28px;
+            position: relative;
+            z-index: 1;
+            transition: color .3s;
+        }
+
+        .back-link:hover {
+            color: var(--fg);
+        }
+
+        .back-link svg {
+            width: 14px;
+            height: 14px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 1.5;
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(110%);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        /* MARQUEE */
+        .marquee-section {
+            border-top: 1px solid var(--line);
+            border-bottom: 1px solid var(--line);
+            padding: 20px 0;
+            overflow: hidden;
+            white-space: nowrap;
+        }
+
+        .marquee-track {
+            display: inline-flex;
+            animation: marquee 26s linear infinite;
+        }
+
+        .marquee-item {
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: .1em;
+            text-transform: uppercase;
+            color: var(--fg3);
+            padding: 0 40px;
+            display: inline-flex;
+            align-items: center;
+        }
+
+        .marquee-item::after {
+            content: '·';
+            font-size: 20px;
+            margin-left: 40px;
+        }
+
+        @keyframes marquee {
+            from {
+                transform: translateX(0);
+            }
+
+            to {
+                transform: translateX(-50%);
+            }
+        }
+
+        /* SECTIONS */
+        section {
+            padding: 140px 60px;
+            position: relative;
+            border-top: 1px solid var(--line);
+        }
+
+        .section-label {
+            font-size: 10px;
+            letter-spacing: .25em;
+            text-transform: uppercase;
+            color: var(--fg3);
+            margin-bottom: 70px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .section-label::before {
+            content: '';
+            width: 30px;
+            height: 1px;
+            background: var(--fg3);
+        }
+
+        .section-heading {
+            font-family: 'Gravity Points', 'DM Mono', sans-serif;
+            font-size: clamp(30px, 3.6vw, 50px);
+            font-weight: 400;
+            line-height: 1.1;
+            letter-spacing: -.01em;
+            margin-bottom: 28px;
+        }
+
+        .section-heading em {
+            color: var(--fg3);
+            font-style: normal;
+        }
+
+        .lead {
+            font-size: 13px;
+            line-height: 2;
+            color: var(--fg2);
+            max-width: 720px;
+        }
+
+        .lead+.lead {
+            margin-top: 20px;
+        }
+
+        .lead code,
+        .feat-text code,
+        .app-text code {
+            font-family: 'DM Mono', monospace;
+            font-size: .92em;
+            color: var(--fg);
+            background: var(--bg3);
+            border: 1px solid var(--line);
+            padding: 1px 5px;
+            border-radius: 2px;
+        }
+
+        /* CREDIT NOTE */
+        .credit {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1px;
+            background: var(--line);
+            border: 1px solid var(--line);
+            margin-top: 44px;
+        }
+
+        .credit-col {
+            background: var(--bg);
+            padding: 32px;
+        }
+
+        .credit-title {
+            font-size: 10px;
+            letter-spacing: .22em;
+            text-transform: uppercase;
+            color: var(--fg3);
+            margin-bottom: 18px;
+        }
+
+        .credit-col.mine .credit-title {
+            color: var(--fg);
+        }
+
+        .credit-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .credit-list li {
+            font-size: 12px;
+            line-height: 1.8;
+            color: var(--fg2);
+            display: grid;
+            grid-template-columns: 14px 1fr;
+            gap: 10px;
+        }
+
+        .credit-list li::before {
+            content: '—';
+            color: var(--fg3);
+        }
+
+        /* PROJECT HEAD */
+        .project-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            gap: 40px;
+            flex-wrap: wrap;
+            margin-bottom: 50px;
+        }
+
+        .project-head h2 {
+            font-family: 'Gravity Points', 'DM Mono', sans-serif;
+            font-size: clamp(36px, 5vw, 68px);
+            font-weight: 400;
+            line-height: 1;
+            letter-spacing: -.01em;
+        }
+
+        .project-head .kicker {
+            font-size: 10px;
+            letter-spacing: .22em;
+            text-transform: uppercase;
+            color: var(--fg3);
+            margin-bottom: 16px;
+        }
+
+        .link-row {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 10px;
+            letter-spacing: .16em;
+            text-transform: uppercase;
+            color: var(--fg);
+            text-decoration: none;
+            border: 1px solid var(--fg3);
+            padding: 12px 20px;
+            border-radius: 100px;
+            transition: border-color .3s, background .3s, transform .3s;
+        }
+
+        .btn:hover {
+            border-color: var(--fg);
+            background: var(--bg3);
+            transform: translateY(-2px);
+        }
+
+        .btn svg {
+            width: 12px;
+            height: 12px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 1.6;
+        }
+
+        /* SCREENSHOTS */
+        .shot-strip {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 24px;
+            margin: 56px 0;
+        }
+
+        .shot {
+            position: relative;
+            border: 1px solid var(--line);
+            background: var(--bg2);
+            overflow: hidden;
+            padding: 22px;
+            transition: border-color .4s, transform .5s cubic-bezier(.16, 1, .3, 1);
+        }
+
+        .shot:hover {
+            border-color: rgba(240, 237, 232, .22);
+            transform: translateY(-6px);
+        }
+
+        .shot img {
+            width: 100%;
+            display: block;
+            border-radius: 50%;
+            aspect-ratio: 1;
+            object-fit: cover;
+            background: #000;
+        }
+
+        .shot-cap {
+            margin-top: 18px;
+            font-size: 10px;
+            letter-spacing: .16em;
+            text-transform: uppercase;
+            color: var(--fg3);
+            text-align: center;
+        }
+
+        /* FEATURES */
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1px;
+            background: var(--line);
+            border: 1px solid var(--line);
+            margin-top: 48px;
+        }
+
+        .feat {
+            background: var(--bg);
+            padding: 32px;
+            transition: background .3s;
+        }
+
+        .feat:hover {
+            background: var(--bg3);
+        }
+
+        .feat-title {
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: -.01em;
+            margin-bottom: 12px;
+            display: flex;
+            gap: 12px;
+            align-items: baseline;
+        }
+
+        .feat-title span {
+            font-size: 10px;
+            color: var(--fg3);
+            letter-spacing: .1em;
+            font-weight: 400;
+        }
+
+        .feat-text {
+            font-size: 12px;
+            line-height: 1.9;
+            color: var(--fg2);
+        }
+
+        .protocol {
+            margin-top: 48px;
+            border: 1px solid var(--line);
+            padding: 32px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .protocol::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -60%;
+            width: 60%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(240, 237, 232, .03), transparent);
+            animation: shimmer 6s ease-in-out infinite;
+        }
+
+        @keyframes shimmer {
+
+            0%,
+            100% {
+                left: -60%;
+            }
+
+            50% {
+                left: 110%;
+            }
+        }
+
+        .protocol-title {
+            font-size: 10px;
+            letter-spacing: .22em;
+            text-transform: uppercase;
+            color: var(--fg3);
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        .protocol p {
+            font-size: 13px;
+            line-height: 2;
+            color: var(--fg2);
+            position: relative;
+            max-width: 900px;
+        }
+
+        /* APPS */
+        .apps-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1px;
+            background: var(--line);
+            border: 1px solid var(--line);
+        }
+
+        .app-card {
+            background: var(--bg);
+            padding: 36px;
+            text-decoration: none;
+            color: inherit;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            transition: background .3s;
+        }
+
+        .app-card:hover {
+            background: var(--bg3);
+        }
+
+        .app-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 20px;
+        }
+
+        .app-name {
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: -.02em;
+        }
+
+        .app-sub {
+            font-size: 11px;
+            letter-spacing: .12em;
+            text-transform: uppercase;
+            color: var(--fg3);
+            margin-top: 8px;
+        }
+
+        .app-kind {
+            font-size: 9px;
+            letter-spacing: .16em;
+            text-transform: uppercase;
+            color: var(--fg3);
+            border: 1px solid var(--fg3);
+            padding: 4px 10px;
+            border-radius: 2px;
+            white-space: nowrap;
+        }
+
+        .app-text {
+            font-size: 12px;
+            line-height: 1.9;
+            color: var(--fg2);
+        }
+
+        .app-tags {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: auto;
+        }
+
+        .tag {
+            font-size: 9px;
+            letter-spacing: .1em;
+            text-transform: uppercase;
+            color: var(--fg3);
+            border: 1px solid var(--fg3);
+            padding: 4px 9px;
+            border-radius: 2px;
+        }
+
+        .app-shot {
+            width: 100%;
+            max-width: 190px;
+            border-radius: 50%;
+            border: 1px solid var(--line);
+            display: block;
+        }
+
+        /* LEDGER */
+        .pr-list {
+            display: flex;
+            flex-direction: column;
+            border-top: 1px solid var(--line);
+        }
+
+        .pr-row {
+            display: grid;
+            grid-template-columns: 150px 1fr auto;
+            gap: 32px;
+            align-items: baseline;
+            padding: 26px 0;
+            border-bottom: 1px solid var(--line);
+            text-decoration: none;
+            color: inherit;
+            transition: padding-left .4s cubic-bezier(.16, 1, .3, 1);
+        }
+
+        .pr-row:hover {
+            padding-left: 14px;
+        }
+
+        .pr-repo {
+            font-size: 10px;
+            letter-spacing: .1em;
+            color: var(--fg3);
+            text-transform: uppercase;
+        }
+
+        .pr-title {
+            font-size: 15px;
+            font-weight: 500;
+            letter-spacing: -.01em;
+            line-height: 1.5;
+        }
+
+        .pr-title small {
+            display: block;
+            font-size: 12px;
+            font-weight: 400;
+            color: var(--fg2);
+            margin-top: 6px;
+            letter-spacing: 0;
+            line-height: 1.75;
+        }
+
+        .pr-tag {
+            font-size: 9px;
+            letter-spacing: .14em;
+            text-transform: uppercase;
+            color: var(--fg3);
+            border: 1px solid var(--fg3);
+            padding: 4px 10px;
+            border-radius: 100px;
+            white-space: nowrap;
+        }
+
+        .pr-row:hover .pr-tag {
+            color: var(--fg);
+            border-color: rgba(240, 237, 232, .4);
+        }
+
+        /* CTA / FOOTER */
+        .cta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 40px;
+            flex-wrap: wrap;
+        }
+
+        .cta h2 {
+            font-family: 'Gravity Points', 'DM Mono', sans-serif;
+            font-size: clamp(32px, 5vw, 64px);
+            font-weight: 400;
+            line-height: 1;
+            letter-spacing: -.02em;
+        }
+
+        .cta h2 span {
+            color: var(--fg3);
+        }
+
+        footer {
+            padding: 40px 60px;
+            border-top: 1px solid var(--line);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .footer-copy {
+            font-size: 11px;
+            color: var(--fg3);
+            letter-spacing: .08em;
+        }
+
+        .footer-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 11px;
+            color: var(--fg3);
+        }
+
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #4ade80;
+            animation: pulse 2s ease infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+
+            50% {
+                opacity: .6;
+                transform: scale(.8);
+            }
+        }
+
+        .reveal {
+            opacity: 0;
+            transform: translateY(40px);
+            transition: opacity .8s cubic-bezier(.16, 1, .3, 1), transform .8s cubic-bezier(.16, 1, .3, 1);
+        }
+
+        .reveal.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .reveal-delay-1 {
+            transition-delay: .1s;
+        }
+
+        .reveal-delay-2 {
+            transition-delay: .2s;
+        }
+
+        .reveal-delay-3 {
+            transition-delay: .3s;
+        }
+
+        @media(max-width:900px) {
+            .feature-grid,
+            .apps-grid,
+            .credit {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media(max-width:768px) {
+            nav {
+                padding: 20px 24px;
+            }
+
+            .nav-links {
+                gap: 18px;
+            }
+
+            .nav-links li:nth-child(3),
+            .nav-links li:nth-child(4) {
+                display: none;
+            }
+
+            section {
+                padding: 80px 24px;
+            }
+
+            #hero {
+                padding: 130px 24px 60px;
+            }
+
+            .hero-sub {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 32px;
+            }
+
+            .hero-meta {
+                gap: 28px;
+            }
+
+            .hero-rings {
+                right: -20%;
+                opacity: .5;
+            }
+
+            .shot-strip {
+                grid-template-columns: 1fr;
+                gap: 16px;
+            }
+
+            .shot {
+                max-width: 300px;
+                margin: 0 auto;
+                width: 100%;
+            }
+
+            .pr-row {
+                grid-template-columns: 1fr;
+                gap: 10px;
+            }
+
+            .pr-tag {
+                justify-self: start;
+            }
+
+            .protocol,
+            .feat,
+            .app-card,
+            .credit-col {
+                padding: 24px;
+            }
+
+            footer {
+                padding: 30px 24px;
+                flex-direction: column;
+                gap: 12px;
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="cursor"></div>
+    <div id="cursor-ring"></div>
+
+    <nav id="navbar">
+        <a href="../index.html" class="nav-logo">KG</a>
+        <ul class="nav-links">
+            <li><a href="#scope">Scope</a></li>
+            <li><a href="#metrolist">Metrolist</a></li>
+            <li><a href="#apps">Apps</a></li>
+            <li><a href="#sdk">SDK</a></li>
+            <li><a href="../index.html#projects">All projects</a></li>
+        </ul>
+    </nav>
+
+    <section id="hero">
+        <div class="grid-overlay"></div>
+        <div class="hero-rings" aria-hidden="true">
+            <span></span><span></span><span></span>
+            <span class="sweep"></span>
+        </div>
+        <a href="../index.html#projects" class="back-link">
+            <svg viewBox="0 0 24 24">
+                <line x1="17" y1="7" x2="7" y2="17" />
+                <polyline points="17 17 7 17 7 7" />
+            </svg>
+            Back to projects
+        </a>
+        <div class="hero-eyebrow"><span>CMF Watch Pro 2 · Merged upstream work</span></div>
+        <div class="hero-name">
+            <div class="line"><span class="word">Custom</span></div>
+            <div class="line"><span class="word">Apps.</span></div>
+        </div>
+        <div class="hero-sub">
+            <div class="hero-desc"><span>Ten pull requests, merged into the community's watch
+                    toolchain: five<br>apps for a round 466 px screen, the SDK's bitmap and image
+                    layer,<br>and two Android companions that talk to the phone over one Bluetooth
+                    bond.</span></div>
+            <div class="hero-meta">
+                <div><strong>10</strong>Merged PRs</div>
+                <div><strong>03</strong>Repos</div>
+                <div><strong>05</strong>Apps</div>
+            </div>
+        </div>
+    </section>
+
+    <div class="marquee-section">
+        <div class="marquee-track">
+            <span class="marquee-item">Merged PRs</span><span class="marquee-item">Rust Watch Apps</span><span
+                class="marquee-item">Kotlin Companions</span><span class="marquee-item">Bitmap Assets</span><span
+                class="marquee-item">FMC Editor</span><span class="marquee-item">Metrolist</span>
+            <span class="marquee-item">Merged PRs</span><span class="marquee-item">Rust Watch Apps</span><span
+                class="marquee-item">Kotlin Companions</span><span class="marquee-item">Bitmap Assets</span><span
+                class="marquee-item">FMC Editor</span><span class="marquee-item">Metrolist</span>
+        </div>
+    </div>
+
+    <section id="scope">
+        <div class="section-label">Scope</div>
+        <div class="section-heading reveal">What is mine,<br><em>and what is not.</em></div>
+        <p class="lead reveal reveal-delay-1">The CMF Watch Pro 2 had no app support of its own. The stub in the stock
+            firmware, the App Loader, the emulator and most of the SDK were built by other people — I did not write
+            those, and this page does not claim them. What follows is strictly the work that went upstream as merged
+            pull requests under my name, across the three repositories they belong to.</p>
+
+        <div class="credit reveal reveal-delay-2">
+            <div class="credit-col">
+                <div class="credit-title">Not mine</div>
+                <ul class="credit-list">
+                    <li>The firmware stub, the App Loader and the OTA/recovery tooling that make apps possible at
+                        all — community work in <a href="https://github.com/fmctools/cmf-watch-sdk"
+                            target="_blank" style="color: var(--fg2);">cmf-watch-sdk</a> and the emulator it builds on.
+                    </li>
+                    <li>The core SDK crates, the stock-LVGL command-buffer ABI and the app packaging format.</li>
+                    <li>Existing store apps, the store backend and the FMC hosting.</li>
+                </ul>
+            </div>
+            <div class="credit-col mine">
+                <div class="credit-title">Mine — merged</div>
+                <ul class="credit-list">
+                    <li>Ten merged PRs: eight in <strong>fmctools/apps</strong>, one in
+                        <strong>fmctools/cmf-watch-sdk</strong>, one in <strong>fmctools/fmc</strong>.</li>
+                    <li>Five watch apps and their store listings: Metrolist, HA Remote, Mood, 2048, Focus.</li>
+                    <li>The SDK's bitmap-asset and phone-to-watch image-streaming layer, plus the three example apps
+                        and docs that came with it.</li>
+                    <li>The two Android companions that pair with those apps — Metrolist's watch link and the Home
+                        Assistant companion — in my own repositories.</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <section id="metrolist">
+        <div class="section-label">01 — Metrolist</div>
+        <div class="project-head">
+            <div>
+                <div class="kicker">PRs #52 and #61 · fmctools/apps</div>
+                <h2 class="reveal">YouTube Music on<br>the wrist.</h2>
+            </div>
+            <div class="link-row reveal reveal-delay-1">
+                <a href="https://github.com/krtkygpta/metrolist" target="_blank" class="btn">
+                    <svg viewBox="0 0 24 24">
+                        <line x1="7" y1="17" x2="17" y2="7" />
+                        <polyline points="7 7 17 7 17 17" />
+                    </svg>
+                    Repository
+                </a>
+                <a href="https://github.com/fmctools/apps/pull/61" target="_blank" class="btn">
+                    <svg viewBox="0 0 24 24">
+                        <line x1="7" y1="17" x2="17" y2="7" />
+                        <polyline points="7 7 17 7 17 17" />
+                    </svg>
+                    PR #61
+                </a>
+            </div>
+        </div>
+
+        <p class="lead reveal">The watch half of Metrolist — the open-source YouTube Music client. The watch is the
+            remote and the phone is the player: browse downloads, playlists, albums and artists on the wrist, pick a
+            song, and the phone plays it. From then on the watch shows what is playing and controls it. Audio never
+            plays on the watch, and only the categories the phone actually has content for are listed, so the watch
+            never opens an empty shelf.</p>
+
+        <div class="shot-strip reveal reveal-delay-1">
+            <div class="shot">
+                <img src="shots/player.jpg" alt="Metrolist player on the watch: glowing play button, volume and queue">
+                <div class="shot-cap">Player</div>
+            </div>
+            <div class="shot">
+                <img src="shots/home.jpg" alt="Metrolist category shelf on the watch">
+                <div class="shot-cap">Library</div>
+            </div>
+            <div class="shot">
+                <img src="shots/queue.jpg" alt="Metrolist queue screen on the watch">
+                <div class="shot-cap">Queue</div>
+            </div>
+        </div>
+
+        <div class="feature-grid">
+            <div class="feat reveal">
+                <div class="feat-title"><span>#52</span>The player, in concentric bands</div>
+                <div class="feat-text">The sleeve's dominant colour glows behind the play button — the watch's LVGL has
+                    no gradient, so it is drawn as bands — and fills the progress ring. The controls are Google's
+                    Material Icons, carried in the package as bitmaps and drawn with the SDK's
+                    <code>Batch::image</code> path. Long titles scroll around the disc instead of being cut off.</div>
+            </div>
+            <div class="feat reveal reveal-delay-1">
+                <div class="feat-title"><span>#52</span>Controls from the wrist</div>
+                <div class="feat-text">Play/pause, previous/next, the phone's own volume through
+                    <code>MEDIA_KEY</code> and its queue. Nothing is a second player: the phone runs everything and the
+                    watch shows the state it confirms.</div>
+            </div>
+            <div class="feat reveal">
+                <div class="feat-title"><span>#61</span>Its own browsing surface</div>
+                <div class="feat-text">A search with a QWERTY grid of stock buttons typing into a real query — the
+                    phone answers with its five best matches and queues the rest behind the one you choose — a stock
+                    focus list as the start screen, and a controller that pages sideways with its own Back arrow and a
+                    tall vertical volume slider.</div>
+            </div>
+            <div class="feat reveal reveal-delay-1">
+                <div class="feat-title"><span>#61</span>Shelves become folders</div>
+                <div class="feat-text">The phone's Quick picks, Listen again, Downloads, Library, Explore and the home's
+                    album shelves reach the watch. <code>WatchContent</code> builds Quick picks from the API shelf and
+                    local history together — walking two feed continuations when the shelf sits off the first page —
+                    falls back to the most played songs, and turns album shelves into folders whose nodes answer with
+                    the album's tracks.</div>
+            </div>
+        </div>
+
+        <div class="protocol reveal">
+            <div class="protocol-title">The phone side, in my own repo</div>
+            <p>Metrolist is also a new <code>com.metrolist.music.debug</code> build signed with the project's own
+                certificate, so it installs next to a normal Metrolist release. Its <strong>Settings → Watch</strong>
+                turns the link on and <strong>Install Metrolist on watch</strong> pushes the <code>.wp2app</code> over
+                the bond Nothing X already made. No account, sign-in, cookie, token, track URL or file path crosses the
+                Bluetooth link — only titles, artists, one 16-bit colour and the play state. Both the watch app's
+                <code>ANDROID_COMPANION.md</code> protocol contract and the companion live in
+                <a href="https://github.com/krtkygpta/metrolist" target="_blank"
+                    style="color: var(--fg);">krtkygpta/metrolist</a>, with the watch package mirrored to the
+                <code>metrolist-companion</code> branch of the apps repository.</p>
+        </div>
+    </section>
+
+    <section id="apps">
+        <div class="section-label">02 — The other apps</div>
+        <div class="section-heading reveal">Four more, each one<br><em>a different kind of screen.</em></div>
+
+        <div class="apps-grid" style="margin-top: 48px;">
+            <a href="https://github.com/fmctools/apps/pull/46" target="_blank" class="app-card reveal">
+                <div class="app-top">
+                    <div>
+                        <div class="app-name">HA Remote</div>
+                        <div class="app-sub">PRs #31 and #46 · app + companion</div>
+                    </div>
+                    <span class="app-kind">Watch app</span>
+                </div>
+                <img class="app-shot" src="shots/ha-watch.jpg"
+                    alt="Home Assistant remote app on the CMF Watch Pro 2">
+                <div class="app-text">Home Assistant controls on the watch as tappable rows with stock toggle switches,
+                    grouped into sections named from the phone. It spans three surfaces: the menu app, a
+                    <code>PAGE</code> next to the watch face, and a <code>WIDGET</code> card showing the favourite's
+                    name and state. The phone is the only Home Assistant client — it runs the command and sends the
+                    authoritative state back, so rows reflect reality within 5 s even when another controller changed
+                    the light. Entity IDs, URLs and tokens never leave the phone; the channel carries names, indexes,
+                    states and generic error codes. 0.2.6 made the phone authoritative for the control list, sections,
+                    favourites and icons, and turned unavailable entities into inactive rows instead of breaking the
+                    screen.</div>
+                <div class="app-tags"><span class="tag">#31</span><span class="tag">#46</span><span
+                        class="tag">H1 protocol</span><span class="tag">Page</span><span class="tag">Widget</span></div>
+            </a>
+
+            <a href="https://github.com/fmctools/apps/pull/11" target="_blank" class="app-card reveal reveal-delay-1">
+                <div class="app-top">
+                    <div>
+                        <div class="app-name">Mood</div>
+                        <div class="app-sub">PR #11 · monochrome</div>
+                    </div>
+                    <span class="app-kind">Watch app</span>
+                </div>
+                <div class="app-text">A month grid of 31 rounded cells, near-black when unlogged and filling in four
+                    grey steps up to white, so a month reads at a glance. Tapping a day cycles clear → low → ok → good
+                    → great → clear, with the square's fill and the number flipping together so the digits stay
+                    readable. The crown flips between months of the year, the 1st is placed under its real weekday, and
+                    leap years get their 29th. A whole year lives in one 372-byte blob with a format version and a year
+                    guard, so a clock change discards a foreign blob instead of corrupting the grid. Twelve host tests
+                    cover month lengths, leap rules, Sakamoto weekdays and the round trip.</div>
+                <div class="app-tags"><span class="tag">#11</span><span class="tag">Storage</span><span class="tag">12
+                        tests</span></div>
+            </a>
+
+            <a href="https://github.com/fmctools/apps/pull/12" target="_blank" class="app-card reveal">
+                <div class="app-top">
+                    <div>
+                        <div class="app-name">2048</div>
+                        <div class="app-sub">PR #12 · one finger, one thumb</div>
+                    </div>
+                    <span class="app-kind">Watch app</span>
+                </div>
+                <div class="app-text">The tile game sized for a round 466×466 screen. The crown moves every tile
+                    vertically, two large side buttons move them horizontally, RESET starts a fresh game and the crown
+                    or a right swipe leaves the app. Merges follow the usual rules — one merge per tile per move, a new
+                    tile after every board change, lost when nothing can move. The board and its rules live in
+                    <code>src/game.rs</code>, separate from drawing, so they can be unit-tested on the host; the grid and
+                    both buttons are laid out inside the round screen's safe area with per-control hit reporting.</div>
+                <div class="app-tags"><span class="tag">#12</span><span class="tag">Game logic</span><span
+                        class="tag">Crown</span></div>
+            </a>
+
+            <a href="https://github.com/fmctools/apps/pull/13" target="_blank"
+                class="app-card reveal reveal-delay-1">
+                <div class="app-top">
+                    <div>
+                        <div class="app-name">Focus</div>
+                        <div class="app-sub">PR #13 · offline by design</div>
+                    </div>
+                    <span class="app-kind">Watch app</span>
+                </div>
+                <div class="app-text">A focus timer in the watch's stock black-and-white look. The crown sets the
+                    session from 1 to 99 minutes with a motor tick per click, one tap starts it, the white arc drains as
+                    time passes with the remaining minutes in the middle of the ring, and pause keeps what is left so
+                    the next tap resumes. The end is three 250 ms motor pulses and the button reads Restart. Only the
+                    chosen length is stored — no phone, no account, no companion. Eleven host tests cover the countdown,
+                    pause/resume, the clamp and the saved-length round trip, and every LVGL batch is replayed through
+                    the loader's own <code>lvcmd</code> validator.</div>
+                <div class="app-tags"><span class="tag">#13</span><span class="tag">LVGL batches</span><span
+                        class="tag">11 tests</span></div>
+            </a>
+        </div>
+    </section>
+
+    <section id="sdk">
+        <div class="section-label">03 — Upstream</div>
+        <div class="section-heading reveal">What went into<br><em>the SDK and the store.</em></div>
+        <p class="lead reveal reveal-delay-1">Apps are the visible part; the reusable part went upstream. Before my SDK
+            PR the only drawing primitive an app had was <code>rect</code>, and the app guide said so — which is why
+            none of my apps could carry an icon, a chart or a photo.</p>
+
+        <div class="feature-grid" style="margin-top: 48px;">
+            <div class="feat reveal">
+                <div class="feat-title"><span>#35</span>Baked bitmap assets</div>
+                <div class="feat-text">PNGs in <code>bitmaps/</code> become RGB565 statics in the package image
+                    (<code>wp2apps.bitmaps</code> → <code>src/bitmaps.gen.rs</code> →
+                    <code>cmf_wp2_app::bitmaps!()</code>). Canvas apps draw them with <code>Api::pixels</code>; LVGL
+                    apps get a new <code>Class::Image</code> and an <code>IMAGE_SRC</code> record. Assets stay ordinary
+                    <code>.rodata</code> covered by <code>body_crc</code>, so there is no package-format change for an
+                    old loader to misread.</div>
+            </div>
+            <div class="feat reveal reveal-delay-1">
+                <div class="feat-title"><span>#35</span>A fast path with a fallback</div>
+                <div class="feat-text">The <code>BLIT</code> record (<code>0x1B</code>) is one clipped, row-wise copy
+                    into the loader framebuffer, with an automatic spans-of-<code>rect</code> fallback inside the SDK on
+                    older loaders and in the simulator. Feature detection <em>is</em> the fallback: an older loader
+                    answers <code>-22</code> and the app keeps working, just slower.</div>
+            </div>
+            <div class="feat reveal">
+                <div class="feat-title"><span>#35</span>Phone-to-watch image streaming</div>
+                <div class="feat-text"><code>START / DATA / DONE</code> as ordinary host messages
+                    (<code>MSG 0x90A5</code>, slot <code>0xFF</code>), drawn chunk-by-chunk straight into the framebuffer
+                    so a picture costs zero image-buffer RAM. Senders ship with it: <code>python -m wp2apps.stream</code>
+                    and the Android companion in my own repo. Explicitly temporary — no CRC, resume or compression — and
+                    the docs say so, with the message-count math per size.</div>
+            </div>
+            <div class="feat reveal reveal-delay-1">
+                <div class="feat-title"><span>#35</span>Proof, not just code</div>
+                <div class="feat-text">Every image's <code>ptr + 2·w·h</code> is range-checked against
+                    <code>[app_block, app_block + app_size)</code> before it executes; LVGL draws the app's pixels in
+                    place and the loader keeps a 12-byte descriptor per handle. Limits come from measured budgets, not
+                    guesses: a 48 KiB pixel soft budget with a generator warning, sides 1–466. Three example apps —
+                    <code>bitmap-gallery</code>, <code>bitmap-lv</code>, <code>bitmap-stream</code> — plus
+                    <code>docs/bitmap-assets.md</code>, a new section in <code>app-guide.md</code> and the
+                    <code>0x19 IMAGE_SRC</code> row in <code>abi-1.2.md</code>.</div>
+            </div>
+        </div>
+
+        <div class="protocol reveal">
+            <div class="protocol-title">And one fix outside the watch</div>
+            <p>PR <strong>fmctools/fmc #119</strong> is a store-editor bug: duplicating or pasting a layer reused the
+                original's image assets, so editing the copy's pixels, colours or adjustments changed the original too,
+                in both directions. Duplicates, pastes, cuts and imports now get fresh image IDs and private image data,
+                with the decoded-bitmap cache remapped to the new IDs. The same PR added the missing toolbar control
+                for the watchface's capability byte at <code>0x17</code> — none, accent-colour only, or functions plus
+                colour (<code>0x08</code>, <code>0x0a</code>, <code>0x0e</code>) — kept through renames and written to
+                the header byte and the footer mirror on export, so users no longer need an external patcher. Tests
+                cover the independent image data, the fresh asset IDs and a byte round trip; <code>pnpm check</code>,
+                <code>pnpm lint</code> and <code>pnpm build</code> pass.</p>
+        </div>
+    </section>
+
+    <section id="ledger">
+        <div class="section-label">04 — Ledger</div>
+        <div class="section-heading reveal">All ten,<br><em>merged.</em></div>
+
+        <div class="pr-list">
+            <a href="https://github.com/fmctools/cmf-watch-sdk/pull/35" target="_blank" class="pr-row reveal">
+                <span class="pr-repo">cmf-watch-sdk</span>
+                <span class="pr-title">Bitmap assets and phone-to-watch image streaming for apps
+                    <small>Baked RGB565 assets, the BLIT record with a rect fallback, START/DATA/DONE streaming, three
+                        example apps and every app-author doc updated.</small></span>
+                <span class="pr-tag">Merged</span>
+            </a>
+            <a href="https://github.com/fmctools/apps/pull/58" target="_blank" class="pr-row reveal">
+                <span class="pr-repo">fmctools/apps</span>
+                <span class="pr-title">SDK: bitmap assets and phone image streaming (2018e1a)
+                    <small>Moves the apps repository's pin from <code>884e9a6</code> to <code>2018e1a</code> so every
+                        app can use the new layer; no app changes, verified by running each crate's host tests and
+                        building every store package on the new pin.</small></span>
+                <span class="pr-tag">Merged</span>
+            </a>
+            <a href="https://github.com/fmctools/apps/pull/52" target="_blank" class="pr-row reveal">
+                <span class="pr-repo">fmctools/apps</span>
+                <span class="pr-title">Add Metrolist: the phone's library and player on the watch
+                    <small>The watch app, store listing and the <code>ANDROID_COMPANION.md</code> protocol contract —
+                        3,101 added lines across 13 files.</small></span>
+                <span class="pr-tag">Merged</span>
+            </a>
+            <a href="https://github.com/fmctools/apps/pull/61" target="_blank" class="pr-row reveal">
+                <span class="pr-repo">fmctools/apps</span>
+                <span class="pr-title">metrolist 0.13.0: album shelves, Quick picks, and the watch's own screens
+                    <small>Search grid, focus-list start screen, sideways controller, album folders and two-continuation
+                        Quick picks; 18 host tests pass.</small></span>
+                <span class="pr-tag">Merged</span>
+            </a>
+            <a href="https://github.com/fmctools/apps/pull/46" target="_blank" class="pr-row reveal">
+                <span class="pr-repo">fmctools/apps</span>
+                <span class="pr-title">HA Remote 0.2.6: phone-authoritative controls and inactive entity handling
+                    <small>Sections, favourites and per-control icons now come from the phone; unavailable entities
+                        become inactive rows; brightness is sent on release.</small></span>
+                <span class="pr-tag">Merged</span>
+            </a>
+            <a href="https://github.com/fmctools/apps/pull/31" target="_blank" class="pr-row reveal">
+                <span class="pr-repo">fmctools/apps</span>
+                <span class="pr-title">ha-remote: five Home Assistant toggles with an Android companion
+                    <small>Menu app, page and widget card, the compact <code>H1</code> frame protocol (128 B, five
+                        slots, 10 s heartbeat) and the companion in a separate repository.</small></span>
+                <span class="pr-tag">Merged</span>
+            </a>
+            <a href="https://github.com/fmctools/apps/pull/13" target="_blank" class="pr-row reveal">
+                <span class="pr-repo">fmctools/apps</span>
+                <span class="pr-title">Add Focus: adjustable focus timer
+                    <small>Crown-set 1–99 minute session, draining arc, pause/resume with the remainder kept, three
+                        motor pulses at the end; 11 host tests and every LVGL batch validated.</small></span>
+                <span class="pr-tag">Merged</span>
+            </a>
+            <a href="https://github.com/fmctools/apps/pull/12" target="_blank" class="pr-row reveal">
+                <span class="pr-repo">fmctools/apps</span>
+                <span class="pr-title">Add 2048: crown and two buttons on a round board
+                    <small>A 4×4 board with the merge rules in pure, testable logic and every control inside the round
+                        screen's safe area.</small></span>
+                <span class="pr-tag">Merged</span>
+            </a>
+            <a href="https://github.com/fmctools/apps/pull/11" target="_blank" class="pr-row reveal">
+                <span class="pr-repo">fmctools/apps</span>
+                <span class="pr-title">Add Mood: a month of days as a grid of squares
+                    <small>A monochrome month grid, crown month-flipping, correct weekdays and leap years, and a whole
+                        year in a guarded 372-byte blob; 12 host tests.</small></span>
+                <span class="pr-tag">Merged</span>
+            </a>
+            <a href="https://github.com/fmctools/fmc/pull/119" target="_blank" class="pr-row reveal">
+                <span class="pr-repo">fmc</span>
+                <span class="pr-title">Make duplicated layers independent and expose watch customization modes
+                    <small>Fresh image IDs and private data on duplicate/paste/cut/import, plus a toolbar control for the
+                        <code>0x17</code> capability byte with the header and footer mirror written on export.</small></span>
+                <span class="pr-tag">Merged</span>
+            </a>
+        </div>
+
+        <p class="lead reveal" style="margin-top: 40px; font-size: 12px;">Several of these PRs note that hardware
+            validation was not part of the contribution session — their state is emulator- and host-test-verified, then
+            confirmed on a real watch by the person wearing it.</p>
+    </section>
+
+    <section id="end">
+        <div class="cta">
+            <h2 class="reveal">Ten PRs, one<br><span>round screen.</span></h2>
+            <div class="link-row reveal reveal-delay-1">
+                <a href="https://github.com/krtkygpta?tab=repositories" target="_blank" class="btn">
+                    <svg viewBox="0 0 24 24">
+                        <line x1="7" y1="17" x2="17" y2="7" />
+                        <polyline points="7 7 17 7 17 17" />
+                    </svg>
+                    GitHub
+                </a>
+                <a href="../index.html#projects" class="btn">All projects</a>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <span class="footer-copy">© 2026 Kartikey Gupta</span>
+        <div class="footer-status">
+            <div class="status-dot"></div><span>Open to collaboration</span>
+        </div>
+    </footer>
+
+    <script>
+        /* CURSOR */
+        const cursor = document.getElementById('cursor'), ring = document.getElementById('cursor-ring');
+        let mx = 0, my = 0, rx = 0, ry = 0;
+        document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+        (function ac() {
+            cursor.style.left = mx + 'px'; cursor.style.top = my + 'px';
+            rx += (mx - rx) * .12; ry += (my - ry) * .12;
+            ring.style.left = rx + 'px'; ring.style.top = ry + 'px';
+            requestAnimationFrame(ac);
+        })();
+
+        /* NAVBAR */
+        window.addEventListener('scroll', () => document.getElementById('navbar').classList.toggle('scrolled', scrollY > 60));
+
+        /* REVEAL */
+        const rObs = new IntersectionObserver(e => e.forEach(x => { if (x.isIntersecting) x.target.classList.add('visible'); }), { threshold: .1 });
+        document.querySelectorAll('.reveal').forEach(el => rObs.observe(el));
+    </script>
+</body>
+
+</html>
